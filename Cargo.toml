@@ -1,0 +1,95 @@
+[package]
+name = "vetanvil-goose"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "VetAnvil soft fork of Goose AI agent framework with sandboxed execution"
+repository = "https://github.com/vetanvil/vetanvil-monorepo"
+rust-version = "1.85"
+
+[[bin]]
+name = "goosed"
+path = "src/main.rs"
+
+[dependencies]
+# Core async runtime
+tokio = { workspace = true }
+
+# HTTP server
+axum = { workspace = true, features = ["ws", "multipart"] }
+tower-http = { workspace = true, features = [
+    "cors",
+    "compression-gzip",
+    "compression-br",
+    "limit",
+    "timeout",
+    "trace",
+] }
+
+# Serialization
+serde = { workspace = true }
+serde_json.workspace = true
+serde_yaml = "0.9"
+
+# HTTP client
+reqwest = { workspace = true, features = ["json", "rustls-tls", "http2", "stream"] }
+
+# WebSocket
+tokio-tungstenite.workspace = true
+futures.workspace = true
+futures-util.workspace = true
+
+# Error handling
+thiserror.workspace = true
+anyhow.workspace = true
+
+# Tracing
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+# MCP SDK
+rmcp = { version = "0.16", features = ["server", "client"] }
+
+# LLM providers
+async-openai = "0.26"
+anthropic = { git = "https://github.com/anthropics/anthropic-sdk-rust", branch = "main" }
+
+# Type-safe configuration
+config = { version = "0.15", default-features = false, features = ["yaml"] }
+
+# CLI
+clap.workspace = true
+
+# Date/time
+chrono.workspace = true
+
+# UUID
+uuid.workspace = true
+
+# Regex
+regex.workspace = true
+
+# Path utilities
+dirs = "5.0"
+
+# Sandbox / Security
+# landlock = "0.4"  # TODO: Add when needed
+
+# Internal VetAnvil deps
+service-framework-rs = { path = "../service-framework-rs" }
+supabase-client-rs = { path = "../supabase-client-rs" }
+
+[dev-dependencies]
+tokio-test.workspace = true
+wiremock.workspace = true
+serial_test.workspace = true
+
+[features]
+default = ["vetanvil-extensions"]
+vetanvil-extensions = []
+developer = []
+computer-controller = []
+
+[lints]
+workspace = true
