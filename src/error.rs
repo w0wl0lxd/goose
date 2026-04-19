@@ -88,6 +88,16 @@ impl Error {
     pub fn tool(msg: impl Into<String>) -> Self {
         Error::Tool(msg.into())
     }
+
+    /// Construct from a `serde_json` error.
+    pub fn serialization(err: serde_json::Error) -> Self {
+        Error::Serialization(err)
+    }
+
+    /// Create an internal error
+    pub fn internal(msg: impl Into<String>) -> Self {
+        Error::Internal(msg.into())
+    }
 }
 
 /// Error type for MCP tool operations

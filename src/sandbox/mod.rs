@@ -93,7 +93,10 @@ pub struct VmHandle {
 impl VmHandle {
     /// Get the vsock address for connecting to this VM
     pub fn vsock_addr(&self) -> String {
-        format!("vsock://{}:{}", self.config.vsock_cid, self.config.vsock_port)
+        format!(
+            "vsock://{}:{}",
+            self.config.vsock_cid, self.config.vsock_port
+        )
     }
 
     /// Check if the VM is still running

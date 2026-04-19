@@ -75,7 +75,10 @@ impl Default for SessionParams {
             user_id: uuid::Uuid::new_v4(),
             title: None,
             working_dir: std::path::PathBuf::from("/tmp"),
-            extensions: vec!["vetanvil-documents".to_string(), "vetanvil-profile".to_string()],
+            extensions: vec![
+                "vetanvil-documents".to_string(),
+                "vetanvil-profile".to_string(),
+            ],
             provider: None,
             model: None,
         }
@@ -84,7 +87,7 @@ impl Default for SessionParams {
 
 /// Re-export MCP types for extension development
 pub mod mcp {
-    pub use rmcp::{tool, ToolError};
-    pub use rmcp::handler::ServerHandler;
+    pub use rmcp::ServerHandler;
     pub use rmcp::model::*;
+    pub use rmcp::{ErrorData, tool};
 }

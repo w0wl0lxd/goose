@@ -39,11 +39,7 @@ impl JobsExtension {
         location: Option<&str>,
         remote_only: bool,
     ) -> Result<Vec<Job>> {
-        let mut url = format!(
-            "{}/jobs/search?keywords={}",
-            self.service_url(),
-            keywords
-        );
+        let mut url = format!("{}/jobs/search?keywords={}", self.service_url(), keywords);
 
         if let Some(location) = location {
             url.push_str(&format!("&location={}", location));
@@ -72,7 +68,7 @@ impl JobsExtension {
         let jobs: Vec<Job> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(jobs)
     }
@@ -100,7 +96,7 @@ impl JobsExtension {
         let details: JobDetails = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(details)
     }
@@ -151,7 +147,7 @@ impl JobsExtension {
         let jobs: Vec<Job> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(jobs)
     }
@@ -179,7 +175,7 @@ impl JobsExtension {
         let jobs: Vec<Job> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(jobs)
     }
@@ -194,7 +190,11 @@ impl Extension for JobsExtension {
     fn can_handle(&self, tool_name: &str) -> bool {
         matches!(
             tool_name,
-            "search_jobs" | "get_job_details" | "save_job" | "get_saved_jobs" | "get_job_recommendations"
+            "search_jobs"
+                | "get_job_details"
+                | "save_job"
+                | "get_saved_jobs"
+                | "get_job_recommendations"
         )
     }
 
@@ -273,7 +273,8 @@ impl Extension for JobsExtension {
         Ok(vec![
             ToolDescription {
                 name: "search_jobs".to_string(),
-                description: "Search for jobs by keywords, location, and remote options".to_string(),
+                description: "Search for jobs by keywords, location, and remote options"
+                    .to_string(),
                 parameters: serde_json::json!({
                     "type": "object",
                     "properties": {
@@ -332,7 +333,9 @@ impl Extension for JobsExtension {
             },
             ToolDescription {
                 name: "get_job_recommendations".to_string(),
-                description: "Get personalized job recommendations based on your profile and documents".to_string(),
+                description:
+                    "Get personalized job recommendations based on your profile and documents"
+                        .to_string(),
                 parameters: serde_json::json!({
                     "type": "object",
                     "properties": {}
@@ -395,7 +398,10 @@ fn format_job_details(details: &JobDetails) -> String {
     lines.push(format!("\nDescription:\n{}", details.description));
 
     if !details.requirements.is_empty() {
-        lines.push(format!("\nRequirements:\n- {}", details.requirements.join("\n- ")));
+        lines.push(format!(
+            "\nRequirements:\n- {}",
+            details.requirements.join("\n- ")
+        ));
     }
 
     if !details.skills_match.is_empty() {
@@ -421,7 +427,13 @@ fn format_recommendations(jobs: &[Job]) -> String {
         } else {
             job.location.clone()
         };
-        lines.push(format!("\n{}. {} at {} ({})", i + 1, job.title, job.company, location_str));
+        lines.push(format!(
+            "\n{}. {} at {} ({})",
+            i + 1,
+            job.title,
+            job.company,
+            location_str
+        ));
         lines.push(format!("   ID: {}", job.id));
         if let Some(ref match_score) = job.match_score {
             lines.push(format!("   Match: {:.0}%", match_score * 100.0));

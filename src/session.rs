@@ -36,10 +36,14 @@ impl SessionManager {
         let session = Session {
             id: session_id,
             user_id: params.user_id,
-            title: params.title.unwrap_or_else(|| "New Conversation".to_string()),
+            title: params
+                .title
+                .unwrap_or_else(|| "New Conversation".to_string()),
             working_dir: params.working_dir,
             extensions: params.extensions,
-            provider: params.provider.unwrap_or_else(|| self.config.provider.name.clone()),
+            provider: params
+                .provider
+                .unwrap_or_else(|| self.config.provider.name.clone()),
             model: params.model,
             status: SessionStatus::Active,
             created_at: now,

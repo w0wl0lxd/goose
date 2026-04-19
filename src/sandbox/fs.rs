@@ -52,7 +52,9 @@ impl RestrictedFs {
         }
 
         // Check against allowed paths
-        self.read_paths.iter().any(|allowed| path.starts_with(allowed))
+        self.read_paths
+            .iter()
+            .any(|allowed| path.starts_with(allowed))
     }
 
     /// Check if a path is allowed for writing
@@ -60,7 +62,11 @@ impl RestrictedFs {
         let path = path.as_ref();
 
         // Must be allowed for reading and in write paths
-        self.can_read(path) && self.write_paths.iter().any(|allowed| path.starts_with(allowed))
+        self.can_read(path)
+            && self
+                .write_paths
+                .iter()
+                .any(|allowed| path.starts_with(allowed))
     }
 
     /// Read a file if allowed
@@ -77,7 +83,11 @@ impl RestrictedFs {
     }
 
     /// Write a file if allowed
-    pub async fn write_file(&self, path: impl AsRef<Path>, content: impl AsRef<[u8]>) -> Result<()> {
+    pub async fn write_file(
+        &self,
+        path: impl AsRef<Path>,
+        content: impl AsRef<[u8]>,
+    ) -> Result<()> {
         let path = path.as_ref();
 
         if !self.can_write(path) {
@@ -86,7 +96,9 @@ impl RestrictedFs {
 
         // Ensure parent directory exists
         if let Some(parent) = path.parent() {
-            tokio::fs::create_dir_all(parent).await.map_err(|e| Error::Io(e))?;
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|e| Error::Io(e))?;
         }
 
         tokio::fs::write(path, content.as_ref())
@@ -103,9 +115,7 @@ impl RestrictedFs {
         }
 
         let mut entries = vec![];
-        let mut dir = tokio::fs::read_dir(path)
-            .await
-            .map_err(|e| Error::Io(e))?;
+        let mut dir = tokio::fs::read_dir(path).await.map_err(|e| Error::Io(e))?;
 
         while let Some(entry) = dir.next_entry().await.map_err(|e| Error::Io(e))? {
             entries.push(entry.path());

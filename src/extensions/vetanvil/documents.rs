@@ -56,7 +56,7 @@ impl DocumentsExtension {
         let documents: Vec<DocumentSummary> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(documents)
     }
@@ -84,7 +84,7 @@ impl DocumentsExtension {
         let results: Vec<SearchResult> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(results)
     }
@@ -112,7 +112,7 @@ impl DocumentsExtension {
         let document: Document = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(document)
     }
@@ -140,7 +140,7 @@ impl DocumentsExtension {
         let result: AnalysisResult = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(result)
     }
@@ -162,8 +162,12 @@ impl Extension for DocumentsExtension {
     async fn execute(&self, call: &ToolCall) -> Result<ToolResult> {
         match call.name.as_str() {
             "list_documents" => {
-                let limit = call.arguments.get("limit").and_then(|v| v.as_u64()).map(|v| v as u32);
-                
+                let limit = call
+                    .arguments
+                    .get("limit")
+                    .and_then(|v| v.as_u64())
+                    .map(|v| v as u32);
+
                 match self.list_documents(limit).await {
                     Ok(docs) => {
                         let content = format_documents_list(&docs);
@@ -178,7 +182,7 @@ impl Extension for DocumentsExtension {
                     .get("query")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                
+
                 match self.search_documents(query).await {
                     Ok(results) => {
                         let content = format_search_results(&results);
@@ -193,7 +197,7 @@ impl Extension for DocumentsExtension {
                     .get("doc_id")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                
+
                 match self.get_document(doc_id).await {
                     Ok(doc) => {
                         let content = format_document(&doc);
@@ -208,7 +212,7 @@ impl Extension for DocumentsExtension {
                     .get("doc_id")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                
+
                 match self.analyze_document(doc_id).await {
                     Ok(analysis) => {
                         let content = format_analysis(&analysis);
@@ -318,38 +322,42 @@ fn format_search_results(results: &[SearchResult]) -> String {
 fn format_document(doc: &Document) -> String {
     format!(
         "Document: {}\nType: {}\nName: {}\nUploaded: {}\nStatus: {}\n\nContent preview:\n{}",
-        doc.id,
-        doc.doc_type,
-        doc.name,
-        doc.uploaded_at,
-        doc.status,
-        doc.content_preview
+        doc.id, doc.doc_type, doc.name, doc.uploaded_at, doc.status, doc.content_preview
     )
 }
 
 fn format_analysis(analysis: &AnalysisResult) -> String {
     let mut lines = vec!["Document Analysis:".to_string()];
-    
+
     if !analysis.skills.is_empty() {
-        lines.push(format!("\nSkills identified: {}", analysis.skills.join(", ")));
+        lines.push(format!(
+            "\nSkills identified: {}",
+            analysis.skills.join(", ")
+        ));
     }
-    
+
     if !analysis.military_experience.is_empty() {
-        lines.push(format!("\nMilitary experience: {}", analysis.military_experience.join("; ")));
+        lines.push(format!(
+            "\nMilitary experience: {}",
+            analysis.military_experience.join("; ")
+        ));
     }
-    
+
     if let Some(ref mos) = analysis.mos_code {
         lines.push(format!("\nMOS Code: {}", mos));
     }
-    
+
     if let Some(ref clearance) = analysis.clearance_level {
         lines.push(format!("Security Clearance: {}", clearance));
     }
-    
+
     if !analysis.recommended_career_paths.is_empty() {
-        lines.push(format!("\nRecommended career paths: {}", analysis.recommended_career_paths.join(", ")));
+        lines.push(format!(
+            "\nRecommended career paths: {}",
+            analysis.recommended_career_paths.join(", ")
+        ));
     }
-    
+
     lines.join("\n")
 }
 

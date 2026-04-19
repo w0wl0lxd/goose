@@ -38,7 +38,7 @@ pub trait VetanvilExtension: Extension {
 
         // Add auth header if we have a service key
         // TODO: Implement proper service-to-service auth
-        
+
         if let Some(body) = body {
             request = request.json(&body);
         }

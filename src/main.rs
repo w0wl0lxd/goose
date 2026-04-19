@@ -51,8 +51,9 @@ async fn main() -> anyhow::Result<()> {
     let log_level = if args.debug { "debug" } else { "info" };
     tracing_subscriber::registry()
         .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| format!("vetanvil_goose={},tower_http=debug", log_level).into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+                format!("vetanvil_goose={},tower_http=debug", log_level).into()
+            }),
         )
         .with(tracing_subscriber::fmt::layer())
         .init();
@@ -68,18 +69,20 @@ async fn main() -> anyhow::Result<()> {
     config.server.bind = args.bind;
     config.server.port = args.port;
     config.provider.name = args.provider;
-    
+
     if let Some(api_key) = args.api_key {
         config.provider.api_key = Some(api_key);
     }
-    
+
     if let Some(model) = args.model {
         config.provider.model = Some(model);
     }
 
     // Validate configuration
     if config.provider.api_key.is_none() {
-        anyhow::bail!("API key is required. Set ANTHROPIC_API_KEY environment variable or use --api-key flag.");
+        anyhow::bail!(
+            "API key is required. Set ANTHROPIC_API_KEY environment variable or use --api-key flag."
+        );
     }
 
     // Test mode: validate and exit
@@ -99,9 +102,9 @@ async fn main() -> anyhow::Result<()> {
 
     // Create and run server
     let server = Server::new(goose, config)?;
-    
+
     tracing::info!("VetAnvil Goose Server starting...");
-    
+
     // Handle shutdown gracefully
     let shutdown = tokio::spawn(async move {
         tokio::signal::ctrl_c()

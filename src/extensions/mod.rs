@@ -4,12 +4,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use dashmap::DashMap;
-use rmcp::handler::ServerHandler;
-use rmcp::model::*;
 
 use crate::agent::ToolDescription;
 use crate::config::Config;
-use crate::error::{Error, Result, ToolError};
+use crate::error::{Error, Result};
 use crate::messaging::{ToolCall, ToolResult};
 use crate::session::SessionId;
 
@@ -38,10 +36,7 @@ impl ExtensionManager {
             "vetanvil-profile".to_string(),
             ExtensionFactory::VetanvilProfile,
         );
-        extensions.insert(
-            "vetanvil-jobs".to_string(),
-            ExtensionFactory::VetanvilJobs,
-        );
+        extensions.insert("vetanvil-jobs".to_string(), ExtensionFactory::VetanvilJobs);
 
         // TODO: Register built-in extensions based on config
 
@@ -53,11 +48,7 @@ impl ExtensionManager {
     }
 
     /// Initialize an extension for a session
-    pub async fn init_extension(
-        &self,
-        name: &str,
-        session_id: SessionId,
-    ) -> Result<()> {
+    pub async fn init_extension(&self, name: &str, session_id: SessionId) -> Result<()> {
         let factory = self
             .extensions
             .get(name)
@@ -146,11 +137,7 @@ impl ExtensionManager {
     }
 
     /// Execute a tool call
-    pub async fn execute_tool(
-        &self,
-        session_id: SessionId,
-        call: &ToolCall,
-    ) -> Result<ToolResult> {
+    pub async fn execute_tool(&self, session_id: SessionId, call: &ToolCall) -> Result<ToolResult> {
         // Find the extension that can handle this tool
         if let Some(extensions) = self.session_extensions.get(&session_id) {
             for ext in extensions.iter() {
@@ -160,7 +147,10 @@ impl ExtensionManager {
             }
         }
 
-        Err(Error::Tool(format!("No extension can handle tool: {}", call.name)))
+        Err(Error::Tool(format!(
+            "No extension can handle tool: {}",
+            call.name
+        )))
     }
 
     /// Clean up extensions for a session

@@ -45,6 +45,10 @@ tokio-tungstenite.workspace = true
 futures.workspace = true
 futures-util.workspace = true
 
+# Async traits + concurrent maps
+async-trait = { workspace = true }
+dashmap = { workspace = true }
+
 # Error handling
 thiserror.workspace = true
 anyhow.workspace = true

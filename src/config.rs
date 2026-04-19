@@ -45,10 +45,10 @@ impl Config {
     pub fn from_file(path: PathBuf) -> crate::Result<Self> {
         let content = std::fs::read_to_string(&path)
             .map_err(|e| crate::Error::config(format!("Failed to read config file: {e}")))?;
-        
+
         let config: Config = serde_yaml::from_str(&content)
             .map_err(|e| crate::Error::config(format!("Failed to parse config: {e}")))?;
-        
+
         Ok(config)
     }
 
@@ -58,7 +58,8 @@ impl Config {
 
         // Server config
         if let Ok(port) = std::env::var("GOOSE_PORT") {
-            config.server.port = port.parse()
+            config.server.port = port
+                .parse()
                 .map_err(|e| crate::Error::config(format!("Invalid GOOSE_PORT: {e}")))?;
         }
 
@@ -172,10 +173,7 @@ pub struct ExtensionsConfig {
 impl Default for ExtensionsConfig {
     fn default() -> Self {
         Self {
-            builtin: vec![
-                "memory".to_string(),
-                "developer".to_string(),
-            ],
+            builtin: vec!["memory".to_string(), "developer".to_string()],
             vetanvil: VetanvilExtensionsConfig::default(),
         }
     }

@@ -127,22 +127,123 @@ Always be respectful of military service and understanding of the challenges of 
     }
 
     /// Call Anthropic Claude
-    async fn call_anthropic(&self, context: &ConversationContext) -> Result<String> {
-        // TODO: Implement Anthropic API call
-        // This is a placeholder - actual implementation would use the anthropic crate
-        tracing::info!("Calling Anthropic with {} messages", context.messages.len());
-        
-        // Placeholder response
-        Ok("I understand you're working on your career transition. Let me help you with that.".to_string())
+    ///
+    /// TODO: the previous implementation hand-rolled an HTTP client against the
+    /// Anthropic REST API. It was removed along with the placeholder `anthropic`
+    /// git dependency; reintroduce once we adopt an official SDK or the replacement
+    /// in-house client. See crate CLAUDE.md.
+    async fn call_anthropic(&self, _context: &ConversationContext) -> Result<String> {
+        Err(Error::internal(
+            "Anthropic provider not implemented: pending replacement SDK/client",
+        ))
     }
 
     /// Call OpenAI
+    #[allow(clippy::too_many_lines)]
     async fn call_openai(&self, context: &ConversationContext) -> Result<String> {
-        // TODO: Implement OpenAI API call
-        tracing::info!("Calling OpenAI with {} messages", context.messages.len());
-        
-        // Placeholder response
-        Ok("I understand you're working on your career transition. Let me help you with that.".to_string())
+        use async_openai::{
+            Client as OpenAIClient,
+            config::OpenAIConfig,
+            types::{
+                ChatCompletionRequestAssistantMessage,
+                ChatCompletionRequestAssistantMessageContent, ChatCompletionRequestMessage,
+                ChatCompletionRequestSystemMessage, ChatCompletionRequestSystemMessageContent,
+                ChatCompletionRequestUserMessage, ChatCompletionRequestUserMessageContent,
+                ChatCompletionTool, ChatCompletionToolType, CreateChatCompletionRequestArgs,
+                FunctionObject,
+            },
+        };
+
+        let api_key = self
+            .config
+            .provider
+            .api_key
+            .as_ref()
+            .ok_or_else(|| Error::provider("openai", "API key not configured"))?;
+
+        let model = self.config.provider.model.as_deref().unwrap_or("gpt-4o");
+
+        let config = OpenAIConfig::new().with_api_key(api_key);
+        let client = OpenAIClient::with_config(config);
+
+        // Convert messages
+        let mut messages: Vec<ChatCompletionRequestMessage> = vec![
+            ChatCompletionRequestSystemMessage {
+                content: ChatCompletionRequestSystemMessageContent::Text(
+                    context.system_prompt.clone(),
+                ),
+                name: None,
+            }
+            .into(),
+        ];
+
+        for msg in &context.messages {
+            let role_msg: ChatCompletionRequestMessage = match msg.role {
+                crate::messaging::MessageRole::User => ChatCompletionRequestUserMessage {
+                    content: ChatCompletionRequestUserMessageContent::Text(msg.text_content()),
+                    name: None,
+                }
+                .into(),
+                crate::messaging::MessageRole::Assistant =>
+                {
+                    #[allow(deprecated)]
+                    ChatCompletionRequestAssistantMessage {
+                        content: Some(ChatCompletionRequestAssistantMessageContent::Text(
+                            msg.text_content(),
+                        )),
+                        refusal: None,
+                        tool_calls: None,
+                        name: None,
+                        function_call: None,
+                    }
+                    .into()
+                }
+                _ => continue,
+            };
+            messages.push(role_msg);
+        }
+
+        // Build tools if available
+        let tools: Vec<ChatCompletionTool> = context
+            .tools
+            .iter()
+            .map(|t| ChatCompletionTool {
+                r#type: ChatCompletionToolType::Function,
+                function: FunctionObject {
+                    name: t.name.clone(),
+                    description: Some(t.description.clone()),
+                    parameters: Some(t.parameters.clone()),
+                    strict: None,
+                },
+            })
+            .collect();
+
+        let mut builder = CreateChatCompletionRequestArgs::default();
+        builder.model(model).messages(messages).max_tokens(4096u32);
+        if !tools.is_empty() {
+            builder.tools(tools);
+        }
+        let request = builder
+            .build()
+            .map_err(|e| Error::provider("openai", format!("Failed to build request: {e}")))?;
+
+        tracing::debug!("Sending request to OpenAI API");
+
+        let response = client
+            .chat()
+            .create(request)
+            .await
+            .map_err(|e| Error::provider("openai", format!("API error: {e}")))?;
+
+        let content = response
+            .choices
+            .first()
+            .and_then(|c| c.message.content.clone())
+            .ok_or_else(|| Error::provider("openai", "No response content"))?;
+
+        tracing::info!("Received response from OpenAI ({} chars)", content.len());
+
+        Ok(content)
     }
 
     /// Parse LLM response for content and tool calls
@@ -245,6 +346,3 @@ pub enum StreamEvent {
     /// Error occurred
     Error { message: String },
 }
-
-/// Result type for streaming
-pub type Result<T> = std::result::Result<T, Error>;

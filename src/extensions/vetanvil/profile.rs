@@ -55,7 +55,7 @@ impl ProfileExtension {
         let profile: Profile = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(profile)
     }
@@ -116,7 +116,7 @@ impl ProfileExtension {
         let gap: SkillsGap = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(gap)
     }
@@ -144,7 +144,7 @@ impl ProfileExtension {
         let recommendations: Vec<CareerRecommendation> = response
             .json()
             .await
-            .map_err(|e| Error::serialization(e))?;
+            .map_err(|e| Error::network(format!("Failed to decode JSON response: {e}")))?;
 
         Ok(recommendations)
     }
@@ -300,15 +300,24 @@ fn format_skills_gap(gap: &SkillsGap) -> String {
     let mut lines = vec![format!("Skills Gap Analysis for: {}", gap.target_job)];
 
     if !gap.matched_skills.is_empty() {
-        lines.push(format!("\nMatched skills: {}", gap.matched_skills.join(", ")));
+        lines.push(format!(
+            "\nMatched skills: {}",
+            gap.matched_skills.join(", ")
+        ));
     }
 
     if !gap.missing_skills.is_empty() {
-        lines.push(format!("\nSkills to develop: {}", gap.missing_skills.join(", ")));
+        lines.push(format!(
+            "\nSkills to develop: {}",
+            gap.missing_skills.join(", ")
+        ));
     }
 
     if !gap.recommendations.is_empty() {
-        lines.push(format!("\nRecommendations: {}", gap.recommendations.join("; ")));
+        lines.push(format!(
+            "\nRecommendations: {}",
+            gap.recommendations.join("; ")
+        ));
     }
 
     lines.join("\n")
