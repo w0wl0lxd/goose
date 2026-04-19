@@ -19,12 +19,12 @@ tokio = { workspace = true }
 # HTTP server
 axum = { workspace = true, features = ["ws", "multipart"] }
 tower-http = { workspace = true, features = [
-    "cors",
-    "compression-gzip",
-    "compression-br",
-    "limit",
-    "timeout",
-    "trace",
+  "cors",
+  "compression-gzip",
+  "compression-br",
+  "limit",
+  "timeout",
+  "trace",
 ] }
 
 # Serialization
@@ -33,7 +33,12 @@ serde_json.workspace = true
 serde_yaml = "0.9"
 
 # HTTP client
-reqwest = { workspace = true, features = ["json", "rustls-tls", "http2", "stream"] }
+reqwest = { workspace = true, features = [
+  "json",
+  "rustls-tls",
+  "http2",
+  "stream",
+] }
 
 # WebSocket
 tokio-tungstenite.workspace = true
@@ -49,11 +54,11 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 # MCP SDK
-rmcp = { version = "0.16", features = ["server", "client"] }
+rmcp = { workspace = true }
 
 # LLM providers
 async-openai = "0.26"
-anthropic = { git = "https://github.com/anthropics/anthropic-sdk-rust", branch = "main" }
+# Anthropic: no official Rust SDK exists; use reqwest directly when needed.
 
 # Type-safe configuration
 config = { version = "0.15", default-features = false, features = ["yaml"] }
